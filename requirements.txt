@@ -1,0 +1,140 @@
+﻿# ============================================
+# ResearchMate AI - RAG Project Requirements
+# ============================================
+# Python 3.12
+# Project: Classic RAG with Gemini API
+# Date: December 2026
+# ============================================
+
+# -----------------------------------------
+# 1. PDF EXTRACTION AND DOCUMENT LOADING
+# -----------------------------------------
+# Docling: Advanced PDF extraction with structure preservation
+docling>=2.0.0
+langchain-docling>=3.0.0
+
+# PyPDF: Alternative PDF loader (backup)
+pypdf>=7.4.1
+
+# LangChain community integrations
+langchain-community>=0.4.2
+
+# -----------------------------------------
+# 2. RAG FRAMEWORK
+# -----------------------------------------
+# LangChain: Core framework for RAG pipeline
+langchain>=0.3.0
+langchain-core>=0.3.0
+
+# LangChain text splitters (chunking)
+langchain-text-splitters>=0.3.0
+
+# -----------------------------------------
+# 3. EMBEDDINGS
+# -----------------------------------------
+# Sentence Transformers: For intfloat/multilingual-e5-base
+sentence-transformers>=3.0.0
+
+# HuggingFace Hub integration
+huggingface-hub>=0.20.0
+
+# PyTorch (required for sentence-transformers)
+torch>=2.0.0
+
+# -----------------------------------------
+# 4. VECTOR DATABASE
+# -----------------------------------------
+# ChromaDB: Local vector database
+chromadb>=0.5.0
+
+# ChromaDB LangChain integration
+langchain-chroma>=0.1.0
+
+# -----------------------------------------
+# 5. LLM - GEMINI API
+# -----------------------------------------
+# Google Generative AI SDK for Gemini
+google-generativeai>=0.8.0
+
+# LangChain Google GenAI integration
+langchain-google-genai>=2.0.0
+
+# -----------------------------------------
+# 6. USER INTERFACE
+# -----------------------------------------
+# Streamlit: Web interface
+streamlit>=1.40.0
+
+# -----------------------------------------
+# 7. DATA PROCESSING
+# -----------------------------------------
+# Data manipulation
+pandas>=2.2.0
+numpy>=1.26.0
+
+# JSON handling (built-in, but explicit for clarity)
+# json (built-in)
+
+# -----------------------------------------
+# 8. UTILITIES
+# -----------------------------------------
+# Environment variables management
+python-dotenv>=1.0.0
+
+# Progress bars
+tqdm>=4.66.0
+
+# HTTP requests (for API calls)
+requests>=2.31.0
+
+# -----------------------------------------
+# 9. EVALUATION (Optional but recommended)
+# -----------------------------------------
+# RAGAS: RAG evaluation framework
+ragas>=0.1.0
+
+# Datasets for evaluation
+datasets>=2.16.0
+
+# -----------------------------------------
+# 10. TESTING
+# -----------------------------------------
+# pytest: Testing framework
+pytest>=8.0.0
+pytest-cov>=4.1.0
+
+# -----------------------------------------
+# 11. CODE QUALITY (Optional)
+# -----------------------------------------
+# Black: Code formatter
+black>=24.0.0
+
+# Flake8: Linting
+flake8>=7.0.0
+
+# -----------------------------------------
+# 12. DOCUMENTATION
+# -----------------------------------------
+# Type hints
+typing-extensions>=4.9.0
+
+# -----------------------------------------
+# NOTES:
+# -----------------------------------------
+# Install all dependencies:
+#   pip install -r requirements.txt
+#
+# Install only production dependencies (exclude dev tools):
+#   pip install -r requirements.txt --no-dev
+#
+# Embedding model (multilingual-e5-base):
+#   - Dimension: 768
+#   - Max tokens: 512
+#   - Requires prefixes: "query:" and "passage:"
+#
+# ChromaDB persistence:
+#   - Local storage in ./vectorstore/
+#
+# Gemini API:
+#   - Requires GEMINI_API_KEY in .env file
+# ============================================

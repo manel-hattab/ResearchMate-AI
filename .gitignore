@@ -1,0 +1,255 @@
+﻿# ============================================
+# ResearchMate AI - Git Ignore Configuration
+# ============================================
+
+# -----------------------------------------
+# 1. SECRETS AND SENSITIVE DATA (CRITICAL!)
+# -----------------------------------------
+# Environment variables (contains API keys!)
+.env
+.env.local
+.env.*.local
+
+# API keys and credentials
+*.key
+*.pem
+credentials.json
+secrets.json
+
+# -----------------------------------------
+# 2. PYTHON
+# -----------------------------------------
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# -----------------------------------------
+# 3. VIRTUAL ENVIRONMENTS
+# -----------------------------------------
+.venv/
+venv/
+ENV/
+env/
+.virtualenv/
+
+# -----------------------------------------
+# 4. VECTOR DATABASE AND INDEXES
+# -----------------------------------------
+# ChromaDB persistence directory
+vectorstore/
+*.chroma
+chroma_db/
+
+# FAISS indexes (if used)
+*.faiss
+*.index
+
+# -----------------------------------------
+# 5. GENERATED DATA AND CACHES
+# -----------------------------------------
+# Chunks generated from documents
+data/chunks/
+
+# Embeddings cache
+embeddings_cache/
+*.npy
+*.pkl
+*.pickle
+
+# Model cache (HuggingFace, etc.)
+# Note: Keep this if you want to cache models locally
+# Remove if models should be downloaded fresh each time
+# .cache/
+# huggingface/
+
+# -----------------------------------------
+# 6. LOGS AND TEMPORARY FILES
+# -----------------------------------------
+# Log files
+*.log
+logs/
+*.log.*
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# -----------------------------------------
+# 7. IDE AND EDITORS
+# -----------------------------------------
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb
+
+# Spyder
+.spyderproject
+.spyproject
+
+# -----------------------------------------
+# 8. OPERATING SYSTEM
+# -----------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+
+# -----------------------------------------
+# 9. LARGE FILES (Git LFS candidates)
+# -----------------------------------------
+# PDF files (optional - keep if you want PDFs in repo)
+# data/papers/*.pdf
+
+# Large model files
+*.bin
+*.h5
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# -----------------------------------------
+# 10. DOCUMENTATION (Generated)
+# -----------------------------------------
+# Sphinx documentation
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# MkDocs
+site/
+
+# -----------------------------------------
+# 11. DATABASES (Local)
+# -----------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+
+# -----------------------------------------
+# 12. STREAMLIT
+# -----------------------------------------
+.streamlit/secrets.toml
+
+# -----------------------------------------
+# 13. EVALUATION AND EXPERIMENTS
+# -----------------------------------------
+# Experiment results
+experiments/
+results/
+outputs/
+
+# Evaluation artifacts
+eval_results/
+*.eval
+
+# -----------------------------------------
+# 14. BACKUP AND ARCHIVE
+# -----------------------------------------
+*.bak
+*.backup
+*.old
+*.orig
+
+# Archive files
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# -----------------------------------------
+# EXCEPTIONS (Files to KEEP in repo)
+# -----------------------------------------
+# Keep example/template files
+!.env.example
+!requirements.txt
+
+# Keep small sample data if needed
+# !data/samples/
+
+# Keep documentation
+!docs/
+!*.md
+!README.md
+
+# ============================================
+# NOTES:
+# ============================================
+# 1. The .env file is CRITICAL to ignore (contains API keys)
+# 2. vectorstore/ should NOT be in git (regenerate locally)
+# 3. data/chunks/ should NOT be in git (generated from cleaned/)
+# 4. PDF files in data/papers/ are OPTIONAL:
+#    - Keep them if repo is private and PDFs are small
+#    - Ignore them if repo is public or PDFs are large
+# 5. .venv/ must be ignored (each dev creates their own)
+# ============================================

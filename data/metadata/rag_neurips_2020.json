@@ -1,0 +1,97 @@
+{
+    "document_id": "rag_neurips_2020",
+    "source": {
+        "filename": "rag_neurips_2020.pdf",
+        "path": "data\\papers\\rag_neurips_2020.pdf",
+        "format": "application/pdf",
+        "binary_hash": 13090269001869569931
+    },
+    "processing": {
+        "tool": "Docling",
+        "processed_at": "2026-12-17T19:51:44.704442+00:00",
+        "page_count": 16,
+        "markdown_path": "data\\cleaned\\rag_neurips_2020.md"
+    },
+    "pages": {
+        "1": {
+            "page_no": 1,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "2": {
+            "page_no": 2,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "3": {
+            "page_no": 3,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "4": {
+            "page_no": 4,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "5": {
+            "page_no": 5,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "6": {
+            "page_no": 6,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "7": {
+            "page_no": 7,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "8": {
+            "page_no": 8,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "9": {
+            "page_no": 9,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "10": {
+            "page_no": 10,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "11": {
+            "page_no": 11,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "12": {
+            "page_no": 12,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "13": {
+            "page_no": 13,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "14": {
+            "page_no": 14,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "15": {
+            "page_no": 15,
+            "width": 612.0,
+            "height": 792.0
+        },
+        "16": {
+            "page_no": 16,
+            "width": 612.0,
+            "height": 792.0
+        }
+    }
+}
