@@ -253,3 +253,6 @@ eval_results/
 #    - Ignore them if repo is public or PDFs are large
 # 5. .venv/ must be ignored (each dev creates their own)
 # ============================================
+
+# Cahier des charges (document interne)
+Cahier_des_charges_Mini_projet_RAG.pdf

@@ -1,0 +1,23 @@
+{
+  "timestamp": "2026-12-18 17:24:40",
+  "config": {
+    "top_k": 5,
+    "model": "gemini-3.1-flash-lite",
+    "total_questions": 12
+  },
+  "retrieval": {
+    "accuracy": 1.0,
+    "mrr": 1.0,
+    "avg_distance": 0.13024520377318063
+  },
+  "generation": {
+    "avg_response_time": 1.1499701738357544,
+    "avg_answer_length": 792.4166666666666,
+    "avg_sources": 5.0
+  },
+  "scores": {
+    "retrieval_score": 100.0,
+    "speed_score": 88.50029826164246,
+    "overall_score": 94.25014913082123
+  }
+}
