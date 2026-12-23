@@ -194,6 +194,7 @@ site/
 *.db
 *.sqlite
 *.sqlite3
+!data/database/researchmate.db
 
 # -----------------------------------------
 # 12. STREAMLIT

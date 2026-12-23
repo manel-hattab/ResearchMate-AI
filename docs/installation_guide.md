@@ -190,6 +190,28 @@ Les chargements suivants seront rapides (modele en cache)
 
 ---
 
+## Initialiser la base SQL
+
+La base relationnelle utilise SQLite. Pour creer ou completer la base a partir
+du schema et des donnees d'exemple :
+
+```bash
+python -m src.database.initialize_database
+```
+
+Le script cree `data/database/researchmate.db`, active les cles etrangeres et
+verifie l'integrite de la base. Il peut etre relance sans dupliquer les
+enregistrements.
+
+Les requetes applicatives passent par `src/database/database.py` et sont
+executees en lecture seule. Pour lancer les tests de securite :
+
+```bash
+python -m pytest test_sql_security.py
+```
+
+---
+
 **Document cree le** : 17 decembre 2026  
 **Projet** : ResearchMate AI - RAG classique  
 **Phase** : Configuration de l environnement
