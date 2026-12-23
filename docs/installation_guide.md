@@ -47,8 +47,7 @@ pip install -r requirements.txt
 - `chromadb>=0.5.0` - Base de donnees vectorielle locale
 
 ### LLM
-- `google-generativeai>=0.8.0` - API Gemini
-- `langchain-google-genai>=2.0.0` - Integration LangChain-Gemini
+- `google-genai>=1.0.0`
 
 ### Interface
 - `streamlit>=1.40.0` - Interface web utilisateur

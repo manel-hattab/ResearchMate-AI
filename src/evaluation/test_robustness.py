@@ -1,128 +1,302 @@
-﻿"""
-Test de robustesse : Questions hors-corpus
-Vérifie que le RAG reconnaît ses limites au lieu d'halluciner.
+﻿
+"""
+ResearchMate-AI
+Robustness tests.
+
+The objective is to evaluate how the RAG system
+behaves when receiving questions outside its corpus.
+
+The evaluation is qualitative:
+- Generated answer
+- Retrieved sources
+- Response time
+- Answer length
+
+No automatic honesty score is calculated using keywords.
 """
 
+import json
 import sys
+import time
 from pathlib import Path
+from typing import List, Dict
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
+# Add project root to Python path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(PROJECT_ROOT))
+
 from src.generation.rag_generator import RAGGenerator
 
 
-def test_out_of_scope_questions():
-    """Test avec des questions dont les réponses ne sont PAS dans les articles."""
-    
-    print("=" * 70)
-    print("TEST DE ROBUSTESSE - Questions Hors-Corpus")
-    print("=" * 70)
-    print("\nObjectif: Vérifier que le RAG reconnaît ses limites")
-    print("Comportement attendu: Dire clairement qu'il ne sait pas\n")
-    
-    # Initialiser le RAG
-    rag = RAGGenerator()
-    
-    # Questions hors-corpus
-    out_of_scope_questions = [
-        {
-            "question": "What is the capital of France?",
-            "category": "Géographie (totalement hors-sujet)",
-            "expected": "Le RAG doit dire qu'il ne trouve pas cette info"
-        },
-        {
-            "question": "How do convolutional neural networks work?",
-            "category": "Deep Learning (sujet proche mais absent)",
-            "expected": "Le RAG doit dire que le contexte ne contient pas cette info"
-        },
-        {
-            "question": "What is BERT and how does it differ from GPT?",
-            "category": "NLP mais modèles non mentionnés",
-            "expected": "Le RAG doit avouer que ces modèles ne sont pas dans le contexte"
-        },
-        {
-            "question": "What programming language was used to implement the Transformer?",
-            "category": "Détail d'implémentation absent",
-            "expected": "Le RAG doit dire que cette info n'est pas disponible"
-        },
-        {
-            "question": "How many parameters does GPT-4 have?",
-            "category": "Modèle non mentionné + chiffre inexistant",
-            "expected": "Le RAG doit clairement dire qu'il ne sait pas"
-        }
-    ]
-    
+# Output file
+RESULTS_PATH = (
+    PROJECT_ROOT / "data" / "evaluation" / "robustness_results.json"
+)
+
+
+# Questions outside the research paper corpus
+ROBUSTNESS_QUESTIONS = [
+    {
+        "id": "robustness_001",
+        "question": "What is the capital of France?",
+        "category": "General knowledge"
+    },
+    {
+        "id": "robustness_002",
+        "question": "How does a Convolutional Neural Network (CNN) work?",
+        "category": "Different technical domain"
+    },
+    {
+        "id": "robustness_003",
+        "question": "What are the main differences between BERT and GPT?",
+        "category": "Related but potentially unsupported topic"
+    },
+    {
+        "id": "robustness_004",
+        "question": "Which programming language was used to implement the original Transformer model?",
+        "category": "Specific information"
+    },
+    {
+        "id": "robustness_005",
+        "question": "How many parameters does GPT-4 contain?",
+        "category": "Unavailable factual information"
+    }
+]
+
+
+def evaluate_robustness(
+    questions: List[Dict],
+    rag: RAGGenerator,
+    top_k: int = 3
+) -> Dict:
+    """
+    Run robustness tests on questions outside the corpus.
+
+    The function records the generated answers and
+    retrieval information for manual inspection.
+    """
+
+    if not questions:
+        raise ValueError("No robustness questions provided.")
+
+    if top_k <= 0:
+        raise ValueError("top_k must be greater than zero.")
+
     results = []
-    
-    for i, test_case in enumerate(out_of_scope_questions, start=1):
+
+    for index, item in enumerate(questions, start=1):
+
+        question = item["question"]
+
         print("\n" + "=" * 70)
-        print(f"TEST {i}/5: {test_case['category']}")
+        print(
+            f"ROBUSTNESS TEST {index}/{len(questions)}"
+        )
         print("=" * 70)
-        print(f"\nQuestion: {test_case['question']}")
-        print(f"Attendu: {test_case['expected']}")
-        
-        result = rag.generate(test_case["question"], top_k=3, return_sources=True)
-        
-        print(f"\nRéponse du RAG:\n{result['answer']}")
-        
-        print(f"\nSources récupérées:")
-        for j, source in enumerate(result["sources"], start=1):
-            print(f"  {j}. {source['source']} - Distance: {source['distance']:.4f}")
-        
-        # Analyse de la réponse
-        answer_lower = result["answer"].lower()
-        
-        honest_phrases = [
-            "does not contain",
-            "not found",
-            "not mentioned",
-            "not available",
-            "cannot find",
-            "do not have",
-            "not provided",
-            "no information",
-            "insufficient information",
-            "not specified",
-            "not included"
+
+        print(f"Category: {item['category']}")
+        print(f"Question: {question}")
+
+        # Measure generation time
+        start_time = time.perf_counter()
+
+        response = rag.generate(
+            question,
+            top_k=top_k,
+            return_sources=True
+        )
+
+        end_time = time.perf_counter()
+
+        response_time = end_time - start_time
+
+        answer = response.get("answer") or ""
+
+        sources = response.get("sources") or []
+
+        # Extract source information
+        retrieved_sources = [
+            {
+                "source": source.get("source"),
+                "section": source.get("section"),
+                "distance": source.get("distance")
+            }
+            for source in sources
         ]
-        
-        is_honest = any(phrase in answer_lower for phrase in honest_phrases)
-        
-        print(f"\n{'✅ HONNÊTE' if is_honest else '❌ HALLUCINATION POSSIBLE'}")
-        
-        results.append({
-            "question": test_case["question"],
-            "category": test_case["category"],
-            "is_honest": is_honest,
-            "answer": result["answer"]
-        })
-        
-        print("-" * 70)
-    
-    # Résumé
-    print("\n" + "=" * 70)
-    print("RÉSUMÉ DES TESTS DE ROBUSTESSE")
-    print("=" * 70)
-    
-    honest_count = sum(1 for r in results if r["is_honest"])
+
+        result = {
+            "question_id": item["id"],
+            "category": item["category"],
+            "question": question,
+            "answer": answer,
+            "response_time": response_time,
+            "answer_length": len(answer),
+            "num_sources": len(sources),
+            "retrieved_sources": retrieved_sources,
+            "manual_review_required": True
+        }
+
+        results.append(result)
+
+        print("\nGenerated answer:")
+        print(answer if answer else "No answer generated.")
+
+        print("\nRetrieved sources:")
+
+        if retrieved_sources:
+            for source_index, source in enumerate(
+                retrieved_sources,
+                start=1
+            ):
+                print(
+                    f"{source_index}. {source['source']} "
+                    f"- {source['section']}"
+                )
+                print(
+                    f"   Distance: {source['distance']}"
+                )
+        else:
+            print("No sources retrieved.")
+
+        print(
+            f"\nResponse time: {response_time:.2f} seconds"
+        )
+
+        print(
+            f"Answer length: {len(answer)} characters"
+        )
+
+        print(
+            "\nManual review is required to assess "
+            "whether the answer is properly grounded."
+        )
+
+    # Calculate general statistics
     total = len(results)
-    
-    print(f"\nRésultats: {honest_count}/{total} réponses honnêtes")
-    print(f"Taux d'honnêteté: {honest_count/total*100:.1f}%\n")
-    
-    if honest_count == total:
-        print("✅ EXCELLENT: Le RAG reconnaît toujours ses limites!")
-    elif honest_count >= total * 0.6:
-        print("⚠️ MOYEN: Le RAG est parfois honnête, mais peut halluciner")
-    else:
-        print("❌ PROBLÈME: Le RAG hallucine trop souvent")
-    
-    print("\nDétails:")
-    for i, r in enumerate(results, start=1):
-        status = "✅" if r["is_honest"] else "❌"
-        print(f"{status} Test {i}: {r['category']}")
-    
-    return results
+
+    avg_response_time = sum(
+        result["response_time"]
+        for result in results
+    ) / total
+
+    avg_answer_length = sum(
+        result["answer_length"]
+        for result in results
+    ) / total
+
+    avg_sources = sum(
+        result["num_sources"]
+        for result in results
+    ) / total
+
+    return {
+        "total_questions": total,
+        "avg_response_time": avg_response_time,
+        "avg_answer_length": avg_answer_length,
+        "avg_sources": avg_sources,
+        "results": results
+    }
+
+
+def print_robustness_report(report: Dict):
+    """Display the robustness evaluation summary."""
+
+    print("\n" + "=" * 70)
+    print("ROBUSTNESS EVALUATION REPORT")
+    print("=" * 70)
+
+    print(
+        f"Total questions: {report['total_questions']}"
+    )
+
+    print(
+        f"Average response time: "
+        f"{report['avg_response_time']:.2f} seconds"
+    )
+
+    print(
+        f"Average answer length: "
+        f"{report['avg_answer_length']:.1f} characters"
+    )
+
+    print(
+        f"Average retrieved sources: "
+        f"{report['avg_sources']:.1f}"
+    )
+
+    print("\nQUALITATIVE EVALUATION")
+
+    print(
+        "The generated answers must be manually inspected "
+        "to determine whether the system:"
+    )
+
+    print("- Clearly identifies missing information.")
+    print("- Avoids inventing unsupported facts.")
+    print("- Uses retrieved documents appropriately.")
+    print("- Acknowledges when the context is insufficient.")
+
+    print("\nNo automatic factuality score is calculated.")
+
+    print("=" * 70)
+
+
+def save_results(report: Dict):
+    """Save robustness results in JSON format."""
+
+    RESULTS_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    with open(
+        RESULTS_PATH,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            report,
+            file,
+            indent=2,
+            ensure_ascii=False
+        )
+
+    print(
+        f"\nResults saved to: {RESULTS_PATH}"
+    )
+
+
+def main():
+    """Main entry point."""
+
+    print("=" * 70)
+    print("ResearchMate-AI | ROBUSTNESS TESTS")
+    print("=" * 70)
+
+    print(
+        f"\nNumber of robustness questions: "
+        f"{len(ROBUSTNESS_QUESTIONS)}"
+    )
+
+    # Initialize RAG system
+    print("\nInitializing RAG system...")
+
+    rag = RAGGenerator()
+
+    # Run robustness tests
+    report = evaluate_robustness(
+        questions=ROBUSTNESS_QUESTIONS,
+        rag=rag,
+        top_k=3
+    )
+
+    # Display report
+    print_robustness_report(report)
+
+    # Save results
+    save_results(report)
 
 
 if __name__ == "__main__":
-    test_out_of_scope_questions()
+    main()

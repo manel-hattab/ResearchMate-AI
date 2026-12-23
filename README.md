@@ -577,7 +577,7 @@ chromadb>=0.5.0
 sentence-transformers>=3.0.0
 
 # LLM
-google-genai>=3.11.0
+google-genai>=1.0.0
 
 # PDF Processing
 docling>=2.0.0

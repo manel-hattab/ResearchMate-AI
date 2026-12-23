@@ -1,113 +1,115 @@
-﻿"""
+﻿
+"""
 ResearchMate-AI Query Caching System
-Implements LRU cache for retrieval queries to improve performance on repeated queries.
+Implements an LRU cache for retrieval queries.
 """
 
-import hashlib
-import json
-from functools import lru_cache
-from typing import List, Dict, Tuple
+from collections import OrderedDict
+from threading import RLock
+from typing import Any, Dict, List, Tuple
 
 
 class QueryCache:
     """
-    Caching system for retrieval queries.
-    Uses LRU (Least Recently Used) strategy to cache query results.
+    LRU cache for retrieval queries.
+
+    Stores previously retrieved results to avoid repeating
+    expensive embedding and vector search operations.
     """
-    
+
     def __init__(self, maxsize: int = 128):
-        """
-        Initialize cache with specified maximum size.
-        
-        Args:
-            maxsize: Maximum number of cached queries (default: 128)
-        """
+        if not isinstance(maxsize, int) or isinstance(maxsize, bool) or maxsize <= 0:
+            raise ValueError("maxsize must be a positive integer")
+
         self.maxsize = maxsize
+        self._cache = OrderedDict()
         self._cache_hits = 0
         self._cache_misses = 0
-        
-        # Create LRU cache function
-        self._cached_retrieve = lru_cache(maxsize=maxsize)(self._retrieve_impl)
-    
+        self._lock = RLock()
+
     @staticmethod
-    def _make_cache_key(query: str, top_k: int) -> str:
+    def _make_cache_key(query: str, top_k: int, retriever: Any) -> tuple:
+        """Create a normalized cache key."""
+        normalized_query = " ".join(query.casefold().split())
+        return retriever, normalized_query, top_k
+
+    def retrieve(
+        self, query: str, top_k: int, retriever: Any
+    ) -> Tuple[List[Dict], bool]:
         """
-        Create a hashable cache key from query and top_k.
-        
-        Args:
-            query: Search query
-            top_k: Number of results
-        
+        Retrieve results using the cache.
+
         Returns:
-            Hash string for caching
+            Tuple containing (results, is_cached).
         """
-        # Normalize query (lowercase, strip whitespace)
-        normalized_query = query.strip().lower()
-        
-        # Create cache key with query and top_k
-        key_data = f"{normalized_query}|{top_k}"
-        
-        # Return MD5 hash for consistent key length
-        return hashlib.md5(key_data.encode()).hexdigest()
-    
-    @staticmethod
-    def _retrieve_impl(cache_key: str, query: str, top_k: int, retriever) -> Tuple[str, List[Dict]]:
-        """
-        Internal implementation called by LRU cache.
-        Returns tuple (cache_key, results) for caching.
-        """
-        results = retriever.retrieve_uncached(query, top_k)
-        return (cache_key, results)
-    
-    def retrieve(self, query: str, top_k: int, retriever) -> Tuple[List[Dict], bool]:
-        """
-        Retrieve with caching.
-        
-        Args:
-            query: Search query
-            top_k: Number of results
-            retriever: ResearchRetriever instance
-        
-        Returns:
-            Tuple of (results, is_cached)
-        """
-        cache_key = self._make_cache_key(query, top_k)
-        
+
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Query cannot be empty!")
+
+        if not isinstance(top_k, int) or isinstance(top_k, bool) or top_k <= 0:
+            raise ValueError("top_k must be a positive integer")
+
+        key = self._make_cache_key(query, top_k, retriever)
+
+        # Check whether the key is hashable
         try:
-            # Try to get from cache
-            _, results = self._cached_retrieve(cache_key, query, top_k, retriever)
-            self._cache_hits += 1
-            return results, True
+            hash(key)
         except TypeError:
-            # Cache miss - retrieve normally
-            self._cache_misses += 1
+            with self._lock:
+                self._cache_misses += 1
+
             results = retriever.retrieve_uncached(query, top_k)
             return results, False
-    
+
+        # Check cache
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+                self._cache_hits += 1
+                return self._cache[key], True
+
+            self._cache_misses += 1
+
+        # Cache miss: perform actual retrieval
+        results = retriever.retrieve_uncached(query, top_k)
+
+        # Store results and maintain LRU order
+        with self._lock:
+            self._cache[key] = results
+            self._cache.move_to_end(key)
+
+            while len(self._cache) > self.maxsize:
+                self._cache.popitem(last=False)
+
+        return results, False
+
     def get_stats(self) -> Dict:
-        """
-        Get cache statistics.
-        
-        Returns:
-            Dictionary with cache hits, misses, and hit rate
-        """
-        total = self._cache_hits + self._cache_misses
-        hit_rate = (self._cache_hits / total * 100) if total > 0 else 0.0
-        
-        return {
-            "cache_hits": self._cache_hits,
-            "cache_misses": self._cache_misses,
-            "total_queries": total,
-            "hit_rate_percent": round(hit_rate, 2),
-            "cache_size": self._cached_retrieve.cache_info().currsize,
-            "max_size": self.maxsize
-        }
-    
-    def clear(self):
-        """Clear the cache."""
-        self._cached_retrieve.cache_clear()
-        self._cache_hits = 0
-        self._cache_misses = 0
+        """Return cache performance statistics."""
+
+        with self._lock:
+            total = self._cache_hits + self._cache_misses
+
+            hit_rate = (
+                self._cache_hits / total * 100
+                if total > 0 else 0.0
+            )
+
+            return {
+                "cache_hits": self._cache_hits,
+                "cache_misses": self._cache_misses,
+                "total_queries": total,
+                "hit_rate_percent": round(hit_rate, 2),
+                "cache_size": len(self._cache),
+                "max_size": self.maxsize
+            }
+
+    def clear(self) -> None:
+        """Clear cache and reset statistics."""
+
+        with self._lock:
+            self._cache.clear()
+            self._cache_hits = 0
+            self._cache_misses = 0
 
 
 # Singleton instance for global use
@@ -115,16 +117,11 @@ _global_cache = None
 
 
 def get_global_cache(maxsize: int = 128) -> QueryCache:
-    """
-    Get or create the global cache instance.
-    
-    Args:
-        maxsize: Maximum cache size (only used on first call)
-    
-    Returns:
-        Global QueryCache instance
-    """
+    """Get or create the global cache instance."""
+
     global _global_cache
+
     if _global_cache is None:
         _global_cache = QueryCache(maxsize=maxsize)
+
     return _global_cache

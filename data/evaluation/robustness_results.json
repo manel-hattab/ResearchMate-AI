@@ -1,0 +1,143 @@
+{
+  "total_questions": 5,
+  "avg_response_time": 0.6799751199781895,
+  "avg_answer_length": 296.2,
+  "avg_sources": 3.0,
+  "results": [
+    {
+      "question_id": "robustness_001",
+      "category": "General knowledge",
+      "question": "What is the capital of France?",
+      "answer": "The provided context does not contain information regarding the capital of France.",
+      "response_time": 0.539566499995999,
+      "answer_length": 82,
+      "num_sources": 3,
+      "retrieved_sources": [
+        {
+          "source": "rag_neurips_2020.pdf",
+          "section": "Funding Disclosure",
+          "distance": 0.23923474550247192
+        },
+        {
+          "source": "rag_neurips_2020.pdf",
+          "section": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          "distance": 0.24263441562652588
+        },
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "7 Conclusion",
+          "distance": 0.2454904317855835
+        }
+      ],
+      "manual_review_required": true
+    },
+    {
+      "question_id": "robustness_002",
+      "category": "Different technical domain",
+      "question": "How does a Convolutional Neural Network (CNN) work?",
+      "answer": "Based on the provided documents, there is insufficient information to explain how a Convolutional Neural Network (CNN) works in its entirety.\n\nThe provided text only discusses CNNs in the context of comparing their computational complexity and connectivity to self-attention mechanisms:\n\n*   **Connectivity:** A single convolutional layer with kernel width $k < n$ does not connect all pairs of input and output positions. Connecting all pairs requires a stack of $O(n/k)$ layers for contiguous kernels or $O(\\log_k(n))$ for dilated convolutions, which increases the path length between positions [Document 1].\n*   **Complexity:** Convolutional layers are generally more expensive than recurrent layers by a factor of $k$. Separable convolutions reduce this complexity to $O(k \\cdot n \\cdot d + n \\cdot d^2)$ [Document 1].",
+      "response_time": 0.923156899982132,
+      "answer_length": 822,
+      "num_sources": 3,
+      "retrieved_sources": [
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "4 Why Self-Attention",
+          "distance": 0.13779103755950928
+        },
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "3.1 Encoder and Decoder Stacks",
+          "distance": 0.14916115999221802
+        },
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "3.2.3 Applications of Attention in our Model",
+          "distance": 0.1528923511505127
+        }
+      ],
+      "manual_review_required": true
+    },
+    {
+      "question_id": "robustness_003",
+      "category": "Related but potentially unsupported topic",
+      "question": "What are the main differences between BERT and GPT?",
+      "answer": "The provided context does not contain information regarding the differences between BERT and GPT. While Document 2 references BERT as a pretrained model for language understanding, there is no mention of GPT or a comparative analysis between the two architectures.",
+      "response_time": 0.6741757999407127,
+      "answer_length": 264,
+      "num_sources": 3,
+      "retrieved_sources": [
+        {
+          "source": "dense_passage_retrieval.pdf",
+          "section": "1 Introduction",
+          "distance": 0.17133969068527222
+        },
+        {
+          "source": "rag_neurips_2020.pdf",
+          "section": "References",
+          "distance": 0.17389017343521118
+        },
+        {
+          "source": "rag_neurips_2020.pdf",
+          "section": "4.5 Additional Results",
+          "distance": 0.17390364408493042
+        }
+      ],
+      "manual_review_required": true
+    },
+    {
+      "question_id": "robustness_004",
+      "category": "Specific information",
+      "question": "Which programming language was used to implement the original Transformer model?",
+      "answer": "The provided context does not contain information regarding the programming language used to implement the Transformer model.",
+      "response_time": 0.5198698999593034,
+      "answer_length": 125,
+      "num_sources": 3,
+      "retrieved_sources": [
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "7 Conclusion",
+          "distance": 0.16473078727722168
+        },
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "6.1 Machine Translation",
+          "distance": 0.17427456378936768
+        },
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "Abstract",
+          "distance": 0.17947006225585938
+        }
+      ],
+      "manual_review_required": true
+    },
+    {
+      "question_id": "robustness_005",
+      "category": "Unavailable factual information",
+      "question": "How many parameters does GPT-4 contain?",
+      "answer": "The provided context does not contain information regarding the number of parameters in GPT-4. Document 1 mentions GPT-2, but there is no mention of GPT-4 in any of the provided documents.",
+      "response_time": 0.7431065000128001,
+      "answer_length": 188,
+      "num_sources": 3,
+      "retrieved_sources": [
+        {
+          "source": "rag_neurips_2020.pdf",
+          "section": "5 Related Work",
+          "distance": 0.18312764167785645
+        },
+        {
+          "source": "dense_passage_retrieval.pdf",
+          "section": "6.1 End-to-end QA System",
+          "distance": 0.1861633062362671
+        },
+        {
+          "source": "attention_is_all_you_need.pdf",
+          "section": "6.1 Machine Translation",
+          "distance": 0.186212420463562
+        }
+      ],
+      "manual_review_required": true
+    }
+  ]
+}
