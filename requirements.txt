@@ -82,6 +82,12 @@ tqdm>=4.66.0
 # HTTP requests (for API calls)
 requests>=2.31.0
 
+# DuckDuckGo web search
+ddgs>=9.0.0
+
+# MCP server SDK
+mcp>=1.30.0,<2.0.0
+
 # -----------------------------------------
 # 9. EVALUATION (Optional but recommended)
 # -----------------------------------------

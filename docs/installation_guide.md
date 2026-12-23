@@ -212,6 +212,62 @@ python -m pytest test_sql_security.py
 
 ---
 
+## Recherche Web
+
+L'outil `src/tools/web_search.py` utilise DuckDuckGo via le paquet `ddgs`.
+Il ne necessite pas de cle API, mais une connexion Internet. Les resultats
+incluent un titre, un extrait, une URL et le domaine source afin que l'agent
+puisse identifier et citer les pages consultees.
+
+Apres installation des dependances, l'outil peut etre appele depuis Python
+ou LangChain :
+
+```python
+from src.tools.web_search import web_search
+
+results = web_search.invoke({
+    "query": "Retrieval augmented generation research",
+    "max_results": 5
+})
+print(results)
+```
+
+Les erreurs du fournisseur sont remontees explicitement. Les tests unitaires,
+qui simulent le fournisseur et ne necessitent pas Internet, se lancent avec :
+
+```bash
+python -m pytest tests/test_web_search.py
+```
+
+---
+
+## Serveur MCP pour la recherche documentaire
+
+Le serveur MCP expose le retriever ChromaDB existant avec l'outil
+`search_papers`. Il utilise le transport stdio ; chaque client MCP lance le
+serveur comme un sous-processus :
+
+```powershell
+.\.venv\Scripts\python.exe -m src.tools.document_mcp_server
+```
+
+Le processus attend les messages du protocole MCP sur stdin/stdout. Ne pas
+lancer cette commande comme un serveur Web autonome ni ecrire de sorties de
+diagnostic sur stdout. Le modele d'embeddings et ChromaDB sont initialises a la
+premiere invocation de l'outil.
+
+Les tests du wrapper MCP, sans chargement du modele d'embeddings, se lancent
+avec :
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests\test_document_mcp_server.py
+```
+
+Cette etape expose les documents comme outil MCP ; l'orchestrateur LangGraph
+sera connecte dans l'etape suivante.
+
+---
+
 **Document cree le** : 17 decembre 2026  
 **Projet** : ResearchMate AI - RAG classique  
 **Phase** : Configuration de l environnement
