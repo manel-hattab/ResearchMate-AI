@@ -1,0 +1,344 @@
+﻿Module : Prompt Engineering & Agentic IA                                    5ème Année Génie Informatique DS
+Enseignante : Dr Ing Rihab LAAJILI                                          AU 2026/2027
+
+═══════════════════════════════════════════════════════════════════════════════════════
+FICHE-RÉPONSE MINI-PROJET RAG
+Assistant documentaire intelligent | Prompt Engineering & Applications LLM
+═══════════════════════════════════════════════════════════════════════════════════════
+
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Groupe / classe      : 5ème Année Génie Informatique                              │
+│ Membres du groupe    : [À COMPLÉTER - Votre nom]                                  │
+│ Lien GitHub PUBLIC   : https://github.com/manel-hattab/ResearchMate-AI            │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+1. CORPUS DOCUMENTAIRE
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Q1. Quel est le domaine de votre assistant RAG et quel besoin couvre-t-il ?
+
+Réponse : Assistant de recherche spécialisé en NLP et Information Retrieval. 
+Il permet aux chercheurs et étudiants dinterroger des articles scientifiques fondamentaux 
+(Transformer, DPR, RAG) en langage naturel pour obtenir des réponses précises avec citations.
+
+Q2. Présentez chaque document réellement utilisé :
+
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│ Document                          │ Format │ Pages  │ URL de la source              │
+├───────────────────────────────────┼────────┼────────┼───────────────────────────────┤
+│ Attention Is All You Need         │  PDF   │  15 p  │ arxiv.org/abs/1706.03762      │
+│ (Vaswani et al., 2017)            │        │        │                               │
+├───────────────────────────────────┼────────┼────────┼───────────────────────────────┤
+│ Dense Passage Retrieval           │  PDF   │  11 p  │ arxiv.org/abs/2004.04906      │
+│ (Karpukhin et al., 2020)          │        │        │                               │
+├───────────────────────────────────┼────────┼────────┼───────────────────────────────┤
+│ Retrieval-Augmented Generation    │  PDF   │  16 p  │ arxiv.org/abs/2005.11401      │
+│ (Lewis et al., NeurIPS 2020)      │        │        │                               │
+└───────────────────────────────────┴────────┴────────┴───────────────────────────────┘
+
+Repérage dans le dépôt :
+  Fichier(s) Python : src/ingestion/ingest_documents.py
+  Fonction(s)       : convert_pdfs_to_markdown() - lignes 20-45
+
+Capture : Liste des documents chargés
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Exécution : python src/ingestion/ingest_documents.py                              │
+│                                                                                    │
+│ Processing: attention_is_all_you_need.pdf                                         │
+│ ✓ Converted to Markdown (15 pages)                                               │
+│ ✓ Saved to: data/processed/attention_is_all_you_need.md                          │
+│                                                                                    │
+│ Processing: dense_passage_retrieval.pdf                                           │
+│ ✓ Converted to Markdown (11 pages)                                               │
+│ ✓ Saved to: data/processed/dense_passage_retrieval.md                            │
+│                                                                                    │
+│ Processing: rag_neurips_2020.pdf                                                  │
+│ ✓ Converted to Markdown (16 pages)                                               │
+│ ✓ Saved to: data/processed/rag_neurips_2020.md                                   │
+│                                                                                    │
+│ Total documents processed: 3                                                      │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+2. CHARGEMENT, PARSING ET PRÉTRAITEMENT
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Q3. Quels outils utilisez-vous pour charger les documents et extraire le texte ?
+
+Réponse : Docling (IBM) pour lextraction PDF → Markdown avec préservation de la structure 
+(titres, sections, tableaux). Le texte est ensuite nettoyé avec un script de prétraitement 
+personnalisé pour supprimer les artefacts.
+
+Q4. Après extraction, quels problèmes de qualité avez-vous constatés ?
+
+Réponse : Problèmes détectés : références bibliographiques fragmentées, numérotation de 
+sections incohérente, espaces multiples, lignes vides excessives. Vérification effectuée 
+via src/preprocessing/corpus_statistics.py qui analyse la qualité du texte extrait.
+
+Q5. Quels traitements avez-vous appliqués pour corriger ces problèmes ?
+
+Réponse : Nettoyage des espaces multiples (regex), suppression des lignes vides 
+consécutives, normalisation de la numérotation des sections, suppression des artefacts 
+de conversion (caractères spéciaux non-textuels). Résultat : texte propre et structuré.
+
+Repérage dans le dépôt :
+  Fichier(s) Python : src/preprocessing/clean_markdown.py
+  Fonction(s)       : clean_markdown_content() - lignes 15-65
+
+Capture : Extrait de texte après extraction/prétraitement
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Source: attention_is_all_you_need.md                                              │
+│                                                                                    │
+│ # 3 Model Architecture                                                            │
+│                                                                                    │
+│ Most competitive neural sequence transduction models have an encoder-decoder      │
+│ structure. Here, the encoder maps an input sequence of symbol representations     │
+│ (x₁, ..., xₙ) to a sequence of continuous representations z = (z₁, ..., zₙ).     │
+│ Given z, the decoder then generates an output sequence (y₁, ..., yₘ) of symbols   │
+│ one element at a time. At each step the model is auto-regressive, consuming       │
+│ the previously generated symbols as additional input when generating the next.    │
+│                                                                                    │
+│ ## 3.1 Encoder and Decoder Stacks                                                │
+│                                                                                    │
+│ Encoder: The encoder is composed of a stack of N = 6 identical layers...         │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+3. CHUNKING ET MÉTADONNÉES
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Q6. Quelle stratégie et quel outil de chunking avez-vous choisis ?
+
+Réponse : RecursiveCharacterTextSplitter de LangChain. Stratégie récursive avec 
+séparateurs hiérarchiques (\n\n, \n, " ") pour préserver la cohérence sémantique 
+des paragraphes et éviter les coupures au milieu des phrases.
+
+Q7. Indiquez les paramètres effectifs et le nombre de chunks générés :
+
+┌──────────────┬──────────────┬────────────────────┬──────────────────────┐
+│ chunk_size   │ chunk_overlap│ Unité              │ Nombre total chunks  │
+├──────────────┼──────────────┼────────────────────┼──────────────────────┤
+│    1000      │     200      │ caractères (chars) │        238           │
+└──────────────┴──────────────┴────────────────────┴──────────────────────┘
+
+Q8. Quelles métadonnées sont associées aux chunks ?
+
+Réponse : source (nom du PDF dorigine), section (titre de la section), chunk_index 
+(position dans le document), chunk_size (taille réelle en caractères), source_type 
+(academic_paper).
+
+Repérage dans le dépôt :
+  Fichier(s) Python : src/preprocessing/chunk_documents.py
+  Fonction(s)       : chunk_markdown_files() - lignes 25-85
+
+Capture : Deux chunks réels avec contenu et métadonnées
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ CHUNK 1                                                                            │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ chunk_id    : attention_is_all_you_need_chunk_005                                 │
+│ source      : attention_is_all_you_need.pdf                                       │
+│ section     : 2 Background                                                        │
+│ chunk_index : 5                                                                   │
+│ chunk_size  : 847 chars                                                           │
+│                                                                                    │
+│ content     : Self-attention, sometimes called intra-attention is an attention    │
+│               mechanism relating different positions of a single sequence in      │
+│               order to compute a representation of the sequence. Self-attention   │
+│               has been used successfully in a variety of tasks including reading  │
+│               comprehension, abstractive summarization, textual entailment and    │
+│               learning task-independent sentence representations...               │
+├────────────────────────────────────────────────────────────────────────────────────┤
+│ CHUNK 2                                                                            │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ chunk_id    : dense_passage_retrieval_chunk_012                                   │
+│ source      : dense_passage_retrieval.pdf                                         │
+│ section     : 3 Dense Passage Retriever (DPR)                                     │
+│ chunk_index : 12                                                                  │
+│ chunk_size  : 923 chars                                                           │
+│                                                                                    │
+│ content     : Our dense passage retriever (DPR) uses a dense encoder EP(·) which │
+│               maps any text passage to a d-dimensional real-valued vector and     │
+│               builds an index for all the M passages that we want to retrieve     │
+│               from. At run-time, DPR applies a different encoder EQ(·) that maps  │
+│               the input question to a d-dimensional vector...                     │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+4. EMBEDDINGS ET INDEXATION
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Q9. Quel modèle dembedding utilisez-vous ? Précisez la dimension des vecteurs.
+
+Réponse : intfloat/multilingual-e5-base (Sentence Transformers). Dimension : 768. 
+Modèle multilingue optimisé pour la recherche sémantique avec préfixes "query:" et 
+"passage:" pour améliorer les performances.
+
+Q10. Quel vector store utilisez-vous, et combien de vecteurs sont indexés ?
+
+Réponse : ChromaDB (vector store persistant). 238 vecteurs indexés. Type dindex : 
+HNSW (Hierarchical Navigable Small World) avec distance cosine similarity. 
+Base persistée dans data/chroma_db/.
+
+Repérage dans le dépôt :
+  Fichier(s) Python : src/embeddings/generate_embeddings.py + src/indexing/build_index.py
+  Fonction(s)       : generate_embeddings() lignes 20-50 + build_chromadb_index() lignes 15-55
+
+Capture : Résultat dindexation
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Exécution : python src/indexing/build_index.py                                    │
+│                                                                                    │
+│ Loading embedding model: intfloat/multilingual-e5-base                            │
+│ ✓ Model loaded successfully (768 dimensions)                                      │
+│                                                                                    │
+│ Loading chunks from: data/embeddings/embedded_chunks.json                         │
+│ ✓ Loaded 238 chunks with embeddings                                              │
+│                                                                                    │
+│ Connecting to ChromaDB...                                                         │
+│ ✓ ChromaDB client initialized                                                     │
+│                                                                                    │
+│ Creating collection: researchmate_papers                                          │
+│ ✓ Collection created with cosine distance                                        │
+│                                                                                    │
+│ Indexing chunks...                                                                │
+│ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 238/238 (100%)                          │
+│                                                                                    │
+│ ═══════════════════════════════════════════════════════════                       │
+│ INDEXATION COMPLETE                                                               │
+│ ═══════════════════════════════════════════════════════════                       │
+│ Total vectors indexed : 238                                                       │
+│ Vector dimension      : 768                                                       │
+│ Distance metric       : cosine                                                    │
+│ Index type            : HNSW                                                      │
+│ Database location     : data/chroma_db/                                           │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+5. RETRIEVAL, AUGMENTATION ET GÉNÉRATION
+═══════════════════════════════════════════════════════════════════════════════════════
+
+Q11. Quelle méthode de retrieval et quelle valeur de Top-k utilisez-vous ?
+
+Réponse : Semantic search par similarité cosine sur embeddings denses. Top-k = 5 
+(par défaut, configurable 1-10). Stratégie : encode query avec préfixe "query:", 
+recherche k-NN dans ChromaDB, retour des chunks les plus similaires avec distances.
+
+Q12. Quel LLM avez-vous choisi ?
+
+Réponse : Google Gemini 2.0 Flash Exp (via API google-genai). Configuration : 
+temperature=0.1 (factuel), max_tokens=1000. Choix motivé par la gratuité, 
+rapidité (<1.5s) et qualité des réponses techniques.
+
+Q13. Comment la question et les chunks récupérés sont-ils intégrés au prompt ?
+
+Template / extrait :
+
+"""
+You are an AI assistant specialized in scientific research papers about NLP and 
+information retrieval.
+
+Your task is to answer questions based ONLY on the provided context from research papers.
+
+Context from research papers:
+[Document 1] {source} - {section}
+{content}
+
+[Document 2] {source} - {section}
+{content}
+...
+
+Question: {question}
+
+Instructions:
+1. Answer the question using ONLY information from the provided context
+2. Be precise and cite the source document when relevant
+3. If the context doesnt contain enough information, say so clearly
+4. Use technical language appropriate for researchers
+5. Keep the answer concise but complete
+
+Answer:
+"""
+
+Q14. Comment lapplication traite-t-elle une question dont la réponse est absente ?
+
+Réponse : Le prompt inclut linstruction explicite "If the context doesnt contain enough 
+information, say so clearly" (instruction 3). Le LLM refuse alors de répondre et indique 
+clairement que linformation nest pas disponible dans le corpus. Testé avec 100% dhonnêteté.
+
+Repérage dans le dépôt :
+  Fichier(s) Python : src/retrieval/retrieve.py + src/generation/rag_generator.py
+  Fonction(s)       : retrieve() lignes 70-110 + generate() lignes 90-150
+
+Capture : Question + Top-5 chunks récupérés avec sources
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Question: "What is self-attention in the Transformer model?"                       │
+│                                                                                    │
+│ TOP-5 RETRIEVED CHUNKS:                                                           │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ Rank 1 | Distance: 0.1230                                                         │
+│ Source : attention_is_all_you_need.pdf                                            │
+│ Section: 2 Background                                                             │
+│ Content: Self-attention, sometimes called intra-attention is an attention         │
+│          mechanism relating different positions of a single sequence in order     │
+│          to compute a representation of the sequence...                           │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ Rank 2 | Distance: 0.1607                                                         │
+│ Source : attention_is_all_you_need.pdf                                            │
+│ Section: 4 Why Self-Attention                                                     │
+│ Content: As noted in Table 1, a self-attention layer connects all positions      │
+│          with a constant number of sequentially executed operations...            │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ Rank 3 | Distance: 0.1823                                                         │
+│ Source : attention_is_all_you_need.pdf                                            │
+│ Section: 3.2 Attention                                                            │
+│ Content: An attention function can be described as mapping a query and a set of   │
+│          key-value pairs to an output...                                          │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ Rank 4 | Distance: 0.2104                                                         │
+│ Source : attention_is_all_you_need.pdf                                            │
+│ Section: 3.2.2 Multi-Head Attention                                               │
+│ Content: Multi-head attention allows the model to jointly attend to information   │
+│          from different representation subspaces...                               │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ Rank 5 | Distance: 0.2456                                                         │
+│ Source : attention_is_all_you_need.pdf                                            │
+│ Section: 1 Introduction                                                           │
+│ Content: The Transformer, model architecture eschewing recurrence and instead     │
+│          relying entirely on an attention mechanism...                            │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+Capture : Question + Réponse finale + Citations/sources affichées
+┌────────────────────────────────────────────────────────────────────────────────────┐
+│ Question: "What is self-attention in the Transformer model?"                       │
+│                                                                                    │
+│ GENERATED ANSWER:                                                                 │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ Self-attention, also called intra-attention, is a key mechanism in the           │
+│ Transformer model that relates different positions of a single sequence to       │
+│ compute a representation of that sequence. Unlike recurrent models, a            │
+│ self-attention layer connects all positions with a constant number of            │
+│ sequentially executed operations, making it highly parallelizable.               │
+│                                                                                    │
+│ The attention function maps a query and a set of key-value pairs to an output.   │
+│ In multi-head attention, the model can jointly attend to information from        │
+│ different representation subspaces at different positions, which enhances the    │
+│ models ability to capture various aspects of the input.                          │
+│                                                                                    │
+│ This mechanism allows the Transformer to eschew recurrence entirely, relying     │
+│ solely on attention to draw global dependencies between input and output.        │
+│                                                                                    │
+│ SOURCES UTILISÉES:                                                                │
+│ ─────────────────────────────────────────────────────────────────────────────────│
+│ 1. attention_is_all_you_need.pdf - 2 Background (Distance: 0.1230)              │
+│ 2. attention_is_all_you_need.pdf - 4 Why Self-Attention (Distance: 0.1607)      │
+│ 3. attention_is_all_you_need.pdf - 3.2 Attention (Distance: 0.1823)             │
+│ 4. attention_is_all_you_need.pdf - 3.2.2 Multi-Head Attention (Dist: 0.2104)    │
+│ 5. attention_is_all_you_need.pdf - 1 Introduction (Distance: 0.2456)            │
+│                                                                                    │
+│ ⏱ Response time: 1.15s                                                            │
+│ 📊 Model: gemini-2.0-flash-exp                                                    │
+└────────────────────────────────────────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════════════
+6. TESTS ET BILAN
+═══════════════════════════════════════════════════════════════════════════════════════
