@@ -14,6 +14,7 @@ Features:
 - Partial title and author matching
 """
 
+import json
 import os
 import re
 import sqlite3
@@ -57,6 +58,8 @@ MAX_ROWS = 100
 QUERY_TIMEOUT_SECONDS = 5
 SQLITE_LOCK_TIMEOUT_SECONDS = 1
 QUERY_PROGRESS_INTERVAL = 1000
+GEMINI_REQUEST_TIMEOUT_MS = 30_000
+GEMINI_HTTP_ATTEMPTS = 2
 
 
 # =========================================================
@@ -78,6 +81,7 @@ class SQLDatabase:
         self.model_name = GEMINI_MODEL
 
         self.schema = self._get_schema()
+        self.paper_titles = self._get_paper_titles()
 
         print("SQL Database initialized.")
         print(f"Database: {DATABASE_PATH}")
@@ -128,12 +132,33 @@ class SQLDatabase:
         finally:
             connection.close()
 
+    def _get_paper_titles(self) -> list[str]:
+        """Return the paper titles available for SQL query generation."""
+
+        connection = self._connect()
+
+        try:
+            cursor = connection.execute(
+                "SELECT title FROM papers ORDER BY title"
+            )
+            return [row["title"] for row in cursor.fetchall()]
+        finally:
+            connection.close()
+
     # =====================================================
     # SQL GENERATION
     # =====================================================
 
     def generate_sql(self, question: str) -> str:
         """Convert a natural-language question into SQL."""
+        return self._generate_sql(question)
+
+    def _generate_sql(
+        self,
+        question: str,
+        llm_usage: Dict[str, Any] | None = None,
+    ) -> str:
+        """Generate SQL and optionally collect this request's LLM usage."""
 
         if not question or not question.strip():
             raise ValueError("Question cannot be empty.")
@@ -145,7 +170,15 @@ class SQLDatabase:
 
         if self.client is None:
             self.client = genai.Client(
-                api_key=GEMINI_API_KEY
+                api_key=GEMINI_API_KEY,
+                http_options=types.HttpOptions(
+                    timeout=GEMINI_REQUEST_TIMEOUT_MS,
+                    retry_options=types.HttpRetryOptions(
+                        attempts=GEMINI_HTTP_ATTEMPTS,
+                        initial_delay=0.5,
+                        max_delay=2.0,
+                    ),
+                ),
             )
 
         prompt = f"""
@@ -156,6 +189,9 @@ read-only SQLite query.
 
 DATABASE SCHEMA:
 {self.schema}
+
+PAPER TITLES CURRENTLY STORED IN THE DATABASE:
+{json.dumps(self.paper_titles, ensure_ascii=False)}
 
 STRICT RULES:
 
@@ -210,11 +246,24 @@ STRICT RULES:
 19. If the question asks for all authors of a paper,
     do not add an unnecessary LIMIT.
 
+20. Match paper references such as a topic, nickname, or
+    abbreviated title against the stored paper titles above.
+    When there is a clear match, filter using the exact stored
+    title instead of searching for the topic word. For example,
+    when that title is listed, "the Transformer paper" refers
+    to "Attention Is All You Need".
+
+21. If no stored title clearly matches the question, do not
+    substitute another paper or invent a title.
+
 USER QUESTION:
 {question}
 
 SQL QUERY:
 """
+
+        if llm_usage is not None:
+            llm_usage["llm_calls"] = 1
 
         response = self.client.models.generate_content(
             model=self.model_name,
@@ -224,6 +273,26 @@ SQL QUERY:
                 max_output_tokens=GEMINI_MAX_TOKENS
             )
         )
+
+        usage = getattr(response, "usage_metadata", None)
+        if llm_usage is not None and usage is not None:
+            prompt_tokens = int(
+                getattr(usage, "prompt_token_count", 0) or 0
+            )
+            output_tokens = int(
+                getattr(usage, "candidates_token_count", 0) or 0
+            )
+            total_tokens = getattr(usage, "total_token_count", None)
+            llm_usage["token_usage"] = {
+                "input_tokens": prompt_tokens,
+                "output_tokens": output_tokens,
+                "total_tokens": (
+                    int(total_tokens)
+                    if total_tokens is not None
+                    else prompt_tokens + output_tokens
+                ),
+            }
+            llm_usage["token_usage_available"] = True
 
         if not response.text:
             raise ValueError(
@@ -387,13 +456,24 @@ SQL QUERY:
         Natural language -> SQL -> validation -> execution.
         """
 
+        llm_usage: Dict[str, Any] = {
+            "llm_calls": 0,
+            "token_usage_available": False,
+            "token_usage": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0,
+            },
+        }
+
         try:
-            sql = self.generate_sql(question)
+            sql = self._generate_sql(question, llm_usage)
 
             result = self.execute_sql(sql)
 
             result["question"] = question
             result["generated_sql"] = sql
+            result.update(llm_usage)
 
             return result
 
@@ -408,5 +488,6 @@ SQL QUERY:
                 "rows": [],
                 "row_count": 0,
                 "truncated": False,
-                "error": str(error)
+                "error": str(error),
+                **llm_usage,
             }

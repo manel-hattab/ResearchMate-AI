@@ -9,6 +9,7 @@ import streamlit as st
 import sys
 import html
 import time
+import traceback
 from pathlib import Path
 
 
@@ -18,7 +19,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
 
-from src.generation.rag_generator import RAGGenerator
+from src.agent.agentic_rag import AgenticRAG
 
 
 # =========================================================
@@ -215,7 +216,7 @@ hr {
 
 @st.cache_resource
 def load_rag_system():
-    return RAGGenerator()
+    return AgenticRAG()
 
 
 # =========================================================
@@ -236,6 +237,17 @@ if "rag_ready" not in st.session_state:
 def safe_text(value):
     """Escape text before inserting it into HTML."""
     return html.escape(str(value or ""))
+
+
+def exception_details(error):
+    """Return nested exception-group causes without hiding the root error."""
+    if isinstance(error, BaseExceptionGroup):
+        return [
+            detail
+            for nested_error in error.exceptions
+            for detail in exception_details(nested_error)
+        ]
+    return [f"{type(error).__name__}: {error}"]
 
 
 def get_source_similarity(source):
@@ -351,12 +363,25 @@ def display_answer(message):
     )
 
     # Metrics
-    col1, col2, col3 = st.columns(3)
+    token_usage = result.get("token_usage")
+    if isinstance(token_usage, dict):
+        token_total = token_usage.get("total_tokens", 0)
+        if result.get("token_usage_complete") is False:
+            token_total = f"{token_total} (partial)"
+    else:
+        token_total = "N/A"
+
+    llm_calls = result.get("llm_calls", "N/A")
+    response_time = result.get(
+        "duration_seconds",
+        message["response_time"]
+    )
+    col1, col2, col3, col4, col5 = st.columns(5)
 
     with col1:
         st.metric(
             "Response time",
-            f"{message['response_time']:.2f}s"
+            f"{response_time:.2f}s"
         )
 
     with col2:
@@ -372,6 +397,19 @@ def display_answer(message):
         st.metric(
             "AI model",
             result.get("model", "RAG")
+        )
+
+    with col4:
+        st.metric("LLM calls", llm_calls)
+
+    with col5:
+        st.metric("Tokens", token_total)
+
+    verification = result.get("verification")
+    if isinstance(verification, dict):
+        st.caption(
+            "Evidence review: "
+            f"{verification.get('status', 'unknown').replace('_', ' ')}"
         )
 
     # Only show internal sources when
@@ -393,50 +431,78 @@ def display_answer(message):
         or []
     )
 
-    # Hide source section if no sources are available
-    if not internal_sources and not external_sources:
-        return
+    if internal_sources or external_sources:
+        st.markdown("---")
+        st.markdown("#### 📚 Sources and References")
 
-    st.markdown("---")
-    st.markdown("#### 📚 Sources and References")
+        # Both internal and external sources
+        if internal_sources and external_sources:
 
-    # Both internal and external sources
-    if internal_sources and external_sources:
+            internal_tab, external_tab = st.tabs([
+                f"📄 Scientific Documents ({len(internal_sources)})",
+                f"🌐 External Sources ({len(external_sources)})"
+            ])
 
-        internal_tab, external_tab = st.tabs([
-            f"📄 Scientific Documents ({len(internal_sources)})",
-            f"🌐 External Sources ({len(external_sources)})"
-        ])
+            with internal_tab:
+                display_internal_sources(
+                    internal_sources,
+                    message.get("show_distances", True)
+                )
 
-        with internal_tab:
+            with external_tab:
+                display_external_sources(external_sources)
+
+        # Internal sources only
+        elif internal_sources:
+
+            st.markdown(
+                f"**📄 Scientific Documents ({len(internal_sources)})**"
+            )
+
             display_internal_sources(
                 internal_sources,
                 message.get("show_distances", True)
             )
 
-        with external_tab:
+        # External sources only
+        elif external_sources:
+
+            st.markdown(
+                f"**🌐 External Sources ({len(external_sources)})**"
+            )
+
             display_external_sources(external_sources)
 
-    # Internal sources only
-    elif internal_sources:
+    tool_trace = result.get("tool_trace", [])
+    if tool_trace or result.get("web_errors"):
+        with st.expander("🧭 Agent tool trace"):
+            for index, call in enumerate(tool_trace, start=1):
+                status_icon = "⚠️" if call.get("status") == "error" else "✅"
+                with st.expander(
+                    f"{status_icon} {index}. {call.get('tool', 'Tool')}"
+                ):
+                    st.markdown("**Arguments**")
+                    st.json(call.get("arguments", {}))
 
-        st.markdown(
-            f"**📄 Scientific Documents ({len(internal_sources)})**"
-        )
+                    if call.get("error"):
+                        st.markdown("**Error**")
+                        st.code(str(call["error"]))
 
-        display_internal_sources(
-            internal_sources,
-            message.get("show_distances", True)
-        )
+                    st.markdown("**Result**")
+                    st.json(call.get("result"))
 
-    # External sources only
-    elif external_sources:
+            if result.get("web_errors"):
+                st.markdown("**Web errors**")
+                st.json(result["web_errors"])
 
-        st.markdown(
-            f"**🌐 External Sources ({len(external_sources)})**"
-        )
-
-        display_external_sources(external_sources)
+            unsupported_claims = (
+                verification.get("unsupported_claims", [])
+                if isinstance(verification, dict)
+                else []
+            )
+            if unsupported_claims:
+                st.markdown("**Claims removed or corrected during review**")
+                st.json(unsupported_claims)
 
 
 # =========================================================
@@ -556,8 +622,8 @@ if not st.session_state.messages:
     )
 
     st.write(
-        "I'm your AI research assistant. "
-        "Ask me anything about the scientific papers in my knowledge base."
+        "I'm your agentic research assistant. "
+        "I can combine project papers, paper metadata and Web sources."
     )
 
     st.markdown("#### 💡 Try asking")
@@ -607,7 +673,7 @@ for message in st.session_state.messages:
 # =========================================================
 
 prompt = st.chat_input(
-    "Ask a question about scientific research..."
+    "Ask a research question..."
 )
 
 
@@ -654,6 +720,7 @@ if prompt:
     with st.chat_message("assistant"):
 
         try:
+            print("[ResearchMate] Agentic request started.", flush=True)
 
             with st.spinner(
                 "ResearchMate is analyzing your question..."
@@ -674,11 +741,20 @@ if prompt:
                     time.perf_counter() - start_time
                 )
 
+            print(
+                "[ResearchMate] Request completed in "
+                f"{response_time:.2f}s; tools="
+                f"{', '.join(result.get('tools_used', [])) or 'none'}; "
+                f"LLM calls={result.get('llm_calls', 'unknown')}; "
+                f"tokens={result.get('token_usage', {}).get('total_tokens', 'unknown')}",
+                flush=True,
+            )
+
             assistant_message = {
                 "role": "assistant",
                 "result": result,
                 "response_time": response_time,
-                "show_distances": show_distances
+                "show_distances": show_distances,
             }
 
             st.session_state.messages.append(
@@ -689,14 +765,49 @@ if prompt:
 
         except Exception as e:
 
+            print(
+                f"[ResearchMate] Request failed: {type(e).__name__}: {e}",
+                flush=True,
+            )
+            traceback.print_exception(type(e), e, e.__traceback__)
+            details = exception_details(e)
             st.error(
-                f"An error occurred: {str(e)}"
+                "Request failed:\n"
+                + "\n".join(f"- {detail}" for detail in details)
             )
 
-            st.info(
-                "Please verify that your RAG system, "
-                "vector database and API configuration are working."
-            )
+            error_text = " ".join(details).casefold()
+            if (
+                "503" in error_text
+                or "unavailable" in error_text
+                or "high demand" in error_text
+            ):
+                st.info(
+                    "Gemini is temporarily unavailable or overloaded. "
+                    "Wait briefly and retry; this does not by itself mean "
+                    "the database or API key is misconfigured."
+                )
+            elif (
+                "504" in error_text
+                or "deadline_exceeded" in error_text
+                or "deadline expired" in error_text
+            ):
+                st.info(
+                    "Gemini did not finish this request before its deadline "
+                    "(504). The combined question may need multiple model "
+                    "calls; retry once, or split it into smaller questions."
+                )
+            elif "answer reviewer" in error_text:
+                st.info(
+                    "The answer could not pass its evidence and citation "
+                    "check. Retry the question; this does not by itself mean "
+                    "the database or API key is misconfigured."
+                )
+            else:
+                st.info(
+                    "Please verify that your RAG system, "
+                    "vector database and API configuration are working."
+                )
 
 
 # =========================================================

@@ -23,11 +23,16 @@ langchain-community>=0.4.2
 # 2. RAG FRAMEWORK
 # -----------------------------------------
 # LangChain: Core framework for RAG pipeline
-langchain>=0.3.0
-langchain-core>=0.3.0
+langchain>=1.0.0
+langchain-core>=1.4.7
 
 # LangChain text splitters (chunking)
 langchain-text-splitters>=0.3.0
+
+# Agent orchestration and tool integrations
+langgraph>=1.0.0
+langchain-google-genai>=4.0.0
+langchain-mcp-adapters>=0.3.0
 
 # -----------------------------------------
 # 3. EMBEDDINGS

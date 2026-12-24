@@ -9,6 +9,7 @@ def main():
         "How many papers are stored in the database?",
         "Which papers were published in 2020?",
         "Who are the authors of Retrieval-Augmented Generation?",
+        "What are the publication year and authors of the Transformer paper?",
         "How many papers did each author write?",
         "Which authors contributed to more than one paper?"
     ]
