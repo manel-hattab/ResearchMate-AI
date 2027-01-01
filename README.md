@@ -624,7 +624,6 @@ Ce projet est à usage académique.
   
 **🌟 Si ce projet vous a été utile, n'hésitez pas à lui donner une étoile ! 🌟**
 
-Made with ❤️ and 🤖 AI
 
 </div>
 
