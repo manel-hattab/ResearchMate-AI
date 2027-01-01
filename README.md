@@ -620,14 +620,6 @@ Ce projet est à usage académique.
 
 ---
 
-## 📞 Contact
-
-Pour toute question ou suggestion :
-- 📧 Email : [votre.email@example.com]
-- 🐙 GitHub : [github.com/votre-username]
-
----
-
 <div align="center">
   
 **🌟 Si ce projet vous a été utile, n'hésitez pas à lui donner une étoile ! 🌟**
